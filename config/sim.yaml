@@ -58,7 +58,7 @@ bridge:
 
     # Dynamic model used by the simulator: 'ks' (kinematic single track),
     # 'st' (single track) or 'mb' (multi-body, requires vehicle_params: 'fullscale')
-    dynamic_model: 'st'
+    dynamic_model: 'ks'
 
     # number of agents, currently only supports 1 or 2
     num_agent: 1
