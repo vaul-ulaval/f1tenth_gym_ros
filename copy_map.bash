@@ -1,0 +1,1 @@
+scp -r robot@192.168.1.102:/home/robot/ros2_ws/src/vaul_robot/maps/$1.* ./maps/

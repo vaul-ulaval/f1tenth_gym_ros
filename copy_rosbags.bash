@@ -1,0 +1,1 @@
+scp -r robot@192.168.1.102:/home/robot/data/$1 ./rosbags/
