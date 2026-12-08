@@ -6,7 +6,7 @@ set -e
 source /opt/ros/humble/setup.bash
 
 cd /sim_ws
-colcon build --symlink-install --packages-select f1tenth_gym_ros
+colcon build --symlink-install --packages-select f1tenth_gym_ros disparity_extender
 
 source /sim_ws/install/local_setup.bash
 

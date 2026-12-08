@@ -2,3 +2,7 @@
 	path = f1tenth_gym
 	url = https://github.com/f1tenth/f1tenth_gym.git
 	branch = dev-humble
+[submodule "disparity_extender"]
+	path = disparity_extender
+	url = https://github.com/vaul-ulaval/disparity_extender
+	branch = main

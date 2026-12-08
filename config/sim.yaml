@@ -48,8 +48,9 @@ bridge:
     scan_angle_max: 135.0 # 135°
 
     # map parameters
-    map_path: 'maps/icra2023'
+    map_path: 'maps/race_2026_12_03_map'
     map_img_ext: '.png'
+  
 
     # car parameters and scale
     # Supported vehicle parameters are 'f1tenth', 'fullscale', and 'f1fifth'
@@ -57,8 +58,15 @@ bridge:
     scale: 1.0
 
     # Dynamic model used by the simulator: 'ks' (kinematic single track),
-    # 'st' (single track) or 'mb' (multi-body, requires vehicle_params: 'fullscale')
-    dynamic_model: 'ks'
+    # 'st' (single track), 'mb' (multi-body, requires vehicle_params: 'fullscale')
+    # 'ot' (olitestmodel) or 'std' (single track drift, f1tenth or fullscale)
+    dynamic_model: 'std'
+
+    # Tire model for the dynamic models that compute tire forces ('std' and 'mb'):
+    # 'pacejka' (magic formula, combined slip, fullscale only) or 'dugoff' (f1tenth or
+    # fullscale). Ignored by 'ks', 'st', 'ot'. f1tenth Dugoff coefficients live in
+    # dynamic_models/__init__.py (F1TENTH_VEHICLE_PARAMETERS).
+    tire_model: 'dugoff'
 
     # number of agents, currently only supports 1 or 2
     num_agent: 1
@@ -76,6 +84,10 @@ bridge:
     # teleop
     kb_teleop: True
 
+    # Whether the ego car drives as soon as the sim starts. Toggle at runtime by publishing
+    # std_msgs/Bool on /ego_enable (Start/Stop buttons in the Foxglove layout).
+    ego_start_enabled: False
+
     # use simulation time
     # When true, the bridge will publish the simulation time on the /clock topic
     # and the simulation will run as fast as possible.
@@ -91,3 +103,10 @@ foxglove:
     open_foxglove: false
     # Where to open Foxglove. Valid values: 'browser' or 'studio'.
     target: 'browser'
+
+controller:
+  ros__parameters:
+    # Autonomous controller driving the ego car (scan -> drive). Valid values: 'none' or 'disparity_extender'.
+    type: 'disparity_extender'
+    # Parameter file of the controller, relative to its package's config/ folder.
+    config: 'sim_disparity_extender.yaml'

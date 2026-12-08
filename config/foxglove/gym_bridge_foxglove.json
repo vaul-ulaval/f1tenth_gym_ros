@@ -184,6 +184,24 @@
       "maxAngularSpeed": 2,
       "topic": "/cmd_vel",
       "messageSchema": "geometry_msgs/Twist"
+    },
+    "Publish!egostart": {
+      "topicName": "/ego_enable",
+      "datatype": "std_msgs/msg/Bool",
+      "buttonText": "Start car",
+      "buttonTooltip": "Let the ego car follow drive/teleop commands",
+      "buttonColor": "#2e7d32",
+      "advancedView": false,
+      "value": "{\n  \"data\": true\n}"
+    },
+    "Publish!egostop": {
+      "topicName": "/ego_enable",
+      "datatype": "std_msgs/msg/Bool",
+      "buttonText": "Stop car",
+      "buttonTooltip": "Brake the ego car to a stop and ignore drive/teleop commands",
+      "buttonColor": "#c62828",
+      "advancedView": false,
+      "value": "{\n  \"data\": false\n}"
     }
   },
   "globalVariables": {},
@@ -196,7 +214,17 @@
   },
   "layout": {
     "first": "3D!18i6zy7",
-    "second": "foxglove-teleop-twist-keyboard.Teleop Twist!1prkk1w",
+    "second": {
+      "first": "foxglove-teleop-twist-keyboard.Teleop Twist!1prkk1w",
+      "second": {
+        "first": "Publish!egostart",
+        "second": "Publish!egostop",
+        "direction": "column",
+        "splitPercentage": 50
+      },
+      "direction": "row",
+      "splitPercentage": 70
+    },
     "direction": "column",
     "splitPercentage": 81.36707921079187
   }

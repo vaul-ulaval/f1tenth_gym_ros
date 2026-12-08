@@ -26,6 +26,7 @@ services:
     build: ./
     volumes: 
       - .:/sim_ws/src/f1tenth_gym_ros
+      - ./disparity_extender:/sim_ws/src/disparity_extender
     entrypoint: bash /sim_ws/src/f1tenth_gym_ros/docker-entrypoint.sh
     ports:
       - 8765:8765 # Foxglove

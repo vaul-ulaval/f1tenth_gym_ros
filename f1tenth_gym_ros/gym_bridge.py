@@ -54,6 +54,7 @@ from f1tenth_gym.envs.env_config import (
 from f1tenth_gym.envs.action import LongitudinalActionType, SteerActionType
 from f1tenth_gym.envs.dynamic_models import (
     DynamicModel,
+    TireModel,
     get_f1tenth_vehicle_parameters,
     get_fullscale_vehicle_parameters,
     get_f1fifth_vehicle_parameters,
@@ -164,7 +165,10 @@ class GymBridge(Node):
         self.declare_parameter('scale', 1.0)
         self.declare_parameter('vehicle_params', 'f1tenth')
         self.declare_parameter('dynamic_model', 'st')
+        self.declare_parameter('tire_model', 'pacejka')
         self.declare_parameter('async_mode', True)
+        # Whether the ego car follows drive/teleop commands at startup (toggled at runtime via /ego_enable)
+        self.declare_parameter('ego_start_enabled', True)
         # Flag to know whether to publish the sim time or not
         # Has to be different than use_sim_time so we can still use real time to trigger timer callbacks
         self.declare_parameter('use_sim_time_bridge', False)
@@ -191,9 +195,30 @@ class GymBridge(Node):
         try:
             dynamic_model = DynamicModel.from_string(dynamic_model_key)
         except ValueError:
-            raise ValueError('dynamic_model should be either ks, st, or mb.')
+            raise ValueError('dynamic_model should be either ks, st, mb, ot, or std.')
         if dynamic_model == DynamicModel.MB and vehicle_params_key != 'fullscale':
             raise ValueError("dynamic_model 'mb' requires vehicle_params 'fullscale'.")
+        tire_model_key = str(self.get_parameter('tire_model').value).lower()
+        try:
+            tire_model = TireModel.from_string(tire_model_key)
+        except ValueError:
+            raise ValueError("tire_model should be either 'pacejka' or 'dugoff'.")
+        if dynamic_model.uses_tire_model:
+            self.vehicle_params = self.vehicle_params.with_updates(tire_model=float(tire_model))
+            required = set(tire_model.required_parameters())
+            if dynamic_model == DynamicModel.STD:
+                required.update(('I_y_w', 'R_w', 'T_sb', 'T_se'))
+            missing = sorted(
+                name for name in required
+                if not np.isfinite(getattr(self.vehicle_params, name))
+            )
+            if missing:
+                raise ValueError(
+                    f"dynamic_model '{dynamic_model_key}' with tire_model '{tire_model_key}' "
+                    f"needs parameters not defined for vehicle_params "
+                    f"'{vehicle_params_key}': {', '.join(missing)}"
+                )
+            self.get_logger().info(f'Tire model: {tire_model_key}')
 
         scale = self.get_parameter('scale').value
         map_path = self.get_parameter('map_path').value
@@ -255,9 +280,12 @@ class GymBridge(Node):
             LoopCounterMode.FRENET_BASED if has_reference_line else LoopCounterMode.TOGGLE
         )
         compute_frenet = has_reference_line
+        # The single track drift model has stiff wheel-slip dynamics (eigenvalues
+        # ~ R_w^2 * K_x / (I_y_w * v)), so it needs small RK4 substeps to stay stable.
+        integrator_timestep = 1e-4 if dynamic_model == DynamicModel.STD else 0.01
         simulation_cfg = SimulationConfig(
             timestep=0.01,
-            integrator_timestep=0.01,
+            integrator_timestep=integrator_timestep,
             integrator=IntegratorType.RK4,
             dynamics_model=dynamic_model,
             loop_counter=loop_counter,
@@ -398,17 +426,35 @@ class GymBridge(Node):
             self.pause_callback,
             10)
 
+        # Start/stop the ego car while the simulation keeps running.
+        # When disabled, drive and teleop commands are ignored and the car is braked to a stop.
+        self.ego_enabled = bool(self.get_parameter('ego_start_enabled').value)
+        self.ego_enable_sub = self.create_subscription(
+            Bool,
+            '/ego_enable',
+            self.ego_enable_callback,
+            10)
+
     def pause_callback(self, msg):
         self.sim_paused = msg.data
         self.get_logger().info(f"Simulation {'paused' if self.sim_paused else 'resumed'}")
+
+    def ego_enable_callback(self, msg):
+        self.ego_enabled = msg.data
+        if not self.ego_enabled:
+            self.ego_requested_speed = 0.0
+        self.get_logger().info(f"Ego car {'started' if self.ego_enabled else 'stopped'}")
 
     def drive_callback(self, drive_msg):
         if self.sim_paused:
             return  # Skip stepping the sim if paused
 
-        self.ego_requested_speed = drive_msg.drive.speed
-        self.ego_steer = np.clip(drive_msg.drive.steering_angle, self.vehicle_params.s_min, self.vehicle_params.s_max)
-        
+        if self.ego_enabled:
+            self.ego_requested_speed = drive_msg.drive.speed
+            self.ego_steer = np.clip(drive_msg.drive.steering_angle, self.vehicle_params.s_min, self.vehicle_params.s_max)
+        else:
+            self.ego_requested_speed = 0.0
+
         if not self.get_parameter('async_mode').value:
             # step the sim immediately and publish odom and scan
             self.drive_timer_callback()
@@ -460,8 +506,8 @@ class GymBridge(Node):
             self._update_sim_state()
 
     def teleop_callback(self, twist_msg):
-        if self.sim_paused:
-            return  # Skip stepping the sim if paused
+        if self.sim_paused or not self.ego_enabled:
+            return  # Ignore teleop while paused or while the ego car is stopped
 
         self.ego_requested_speed = twist_msg.linear.x
 

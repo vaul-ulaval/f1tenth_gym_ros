@@ -1,0 +1,2 @@
+# Prebuilt aarch64 binary committed in the disparity_extender repo; the image builds its own
+disparity_extender/disparity_extender

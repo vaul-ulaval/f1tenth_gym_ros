@@ -77,6 +77,12 @@ def generate_launch_description():
     foxglove_target_default = str(foxglove_config.get('target', 'browser')).lower()
     if foxglove_target_default not in ('browser', 'studio'):
         raise ValueError("config/foxglove/target must be either 'browser' or 'studio'.")
+    controller_config = config_dict.get('controller', {})
+    if 'ros__parameters' in controller_config:
+        controller_config = controller_config['ros__parameters']
+    controller_type = str(controller_config.get('type', 'none')).lower()
+    if controller_type not in ('none', 'disparity_extender'):
+        raise ValueError("config/controller/type must be either 'none' or 'disparity_extender'.")
 
     bridge_node = Node(
         package='f1tenth_gym_ros',
@@ -213,6 +219,23 @@ def generate_launch_description():
         remappings=[('/robot_description', 'opp_robot_description')]
     )
 
+    controller_node = None
+    if controller_type == 'disparity_extender':
+        controller_node = Node(
+            package='disparity_extender',
+            executable='disparity_extender',
+            name='disparity_extender',
+            parameters=[
+                os.path.join(
+                    get_package_share_directory('disparity_extender'),
+                    'config',
+                    controller_config.get('config', 'sim_disparity_extender.yaml'),
+                ),
+                {'use_sim_time': use_sim_time},
+            ],
+            output='screen',
+        )
+
     # finalize
     ld.add_action(
         DeclareLaunchArgument(
@@ -277,6 +300,8 @@ def generate_launch_description():
     ld.add_action(ego_robot_publisher)
     if has_opp:
         ld.add_action(opp_robot_publisher)
+    if controller_node is not None:
+        ld.add_action(controller_node)
     ld.add_action(foxglove_log)
     ld.add_action(foxglove_ws_log)
     ld.add_action(foxglove_target_log)

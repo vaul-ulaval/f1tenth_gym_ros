@@ -35,7 +35,9 @@ RUN apt-get update && \
         python3-pip \
         python3-dev \
         libeigen3-dev \
+        ros-humble-eigen3-cmake-module \
         tmux \
+        ros-humble-rosbag2-storage-mcap \
         ros-humble-rviz2 && \
     rm -rf /var/lib/apt/lists/*
 
@@ -46,11 +48,14 @@ WORKDIR /sim_ws
 RUN mkdir -p /sim_ws/src/f1tenth_gym_ros
 COPY f1tenth_gym/ /sim_ws/src/f1tenth_gym_ros/f1tenth_gym/
 RUN pip install -U pip && \
-    pip install -e /sim_ws/src/f1tenth_gym_ros/f1tenth_gym
+    pip install -e /sim_ws/src/f1tenth_gym_ros/f1tenth_gym && \
+    pip install evo && \
+    evo_config set plot_backend Agg
 
 # Layer 3: ROS dependencies via rosdep
 # Only rebuilds when package.xml changes, not when source code changes
 COPY package.xml /sim_ws/src/f1tenth_gym_ros/package.xml
+COPY disparity_extender/package.xml /sim_ws/src/disparity_extender/package.xml
 RUN source /opt/ros/humble/setup.bash && \
     apt-get update && \
     if [ ! -f /etc/ros/rosdep/sources.list.d/20-default.list ]; then \
@@ -69,6 +74,8 @@ COPY launch/ /sim_ws/src/f1tenth_gym_ros/launch/
 COPY config/ /sim_ws/src/f1tenth_gym_ros/config/
 COPY maps/ /sim_ws/src/f1tenth_gym_ros/maps/
 COPY urdf/ /sim_ws/src/f1tenth_gym_ros/urdf/
+# disparity_extender (git submodule) sits next to f1tenth_gym_ros: colcon does not look for packages inside another package
+COPY disparity_extender/ /sim_ws/src/disparity_extender/
 RUN source /opt/ros/humble/setup.bash && \
     colcon build --symlink-install
 

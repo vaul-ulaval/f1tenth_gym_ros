@@ -133,3 +133,5 @@ dmypy.json
 .pyre/
 
 .vscode/
+# sim vs real trajectories (tools/sim_vs_real.py)
+trajectories/
