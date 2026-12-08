@@ -1,8 +1,8 @@
 [submodule "f1tenth_gym"]
 	path = f1tenth_gym
-	url = https://github.com/f1tenth/f1tenth_gym.git
+	url = git@github.com:vaul-ulaval/f1tenth_gym.git
 	branch = dev-humble
 [submodule "disparity_extender"]
 	path = disparity_extender
-	url = https://github.com/vaul-ulaval/disparity_extender
+	url = git@github.com:vaul-ulaval/disparity_extender.git
 	branch = main
